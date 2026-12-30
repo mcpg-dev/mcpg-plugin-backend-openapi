@@ -166,11 +166,14 @@ first call.
 
 ## Response envelope
 A call returns a structured envelope carrying `toolName`, `profile`, the
-`request` that was sent (method, URL, query pairs, body), and a `response`
+`request` (method, the scheme and host of the URL, and the query pairs and body
+made from the caller's arguments), and a `response`
 object with `statusCode`, `contentType`, the body text, `bodyTruncated`,
 `durationMs`, and — for a JSON content type — the parsed `json`. A non-2xx
 status or a transport failure populates `downstreamError`, which is what marks
-the `tools/call` result as an error. Audit records carry
+the `tools/call` result as an error. The path and the query values of the URL
+read `[redacted]`, because they can hold a value of `auth` or `base_url`. Audit
+records carry
 `openapi.transport: plugin` plus the source name and `operationId`.
 
 ## MCP surfaces & composition

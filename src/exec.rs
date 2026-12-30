@@ -4,6 +4,7 @@
 
 use std::time::Instant;
 
+use mcpg_plugin_backend_net_core::shown::shown_url;
 use serde_json::{Map, Value, json};
 use url::Url;
 
@@ -88,7 +89,7 @@ pub fn full_url(
     relative_path: &str,
     query: &[(String, String)],
 ) -> Result<String, String> {
-    let base = Url::parse(base_url).map_err(|e| format!("invalid base_url '{base_url}': {e}"))?;
+    let base = Url::parse(base_url).map_err(|e| format!("invalid base_url: {e}"))?;
     // Preserve any base path prefix, then append the operation path.
     let base_path = base.path().trim_end_matches('/');
     let joined = format!("{}{}", base_path, relative_path);
@@ -135,7 +136,7 @@ pub async fn send_request(
     let resp = req
         .send()
         .await
-        .map_err(|e| format!("transport error: {e}"))?;
+        .map_err(|e| format!("transport error: {}", e.without_url()))?;
     let status = resp.status().as_u16();
     let content_type = resp
         .headers()
@@ -145,7 +146,7 @@ pub async fn send_request(
     let bytes = resp
         .bytes()
         .await
-        .map_err(|e| format!("reading response body: {e}"))?;
+        .map_err(|e| format!("reading response body: {}", e.without_url()))?;
     let truncated = bytes.len() > max_response_bytes;
     let slice = &bytes[..bytes.len().min(max_response_bytes)];
     Ok(HttpOutcome {
@@ -168,7 +169,7 @@ pub fn build_envelope(
 ) -> Value {
     let request = json!({
         "method": prepared.method,
-        "url": final_url,
+        "url": shown_url(final_url),
         "query": prepared.query.iter().map(|(k, v)| json!([k, v])).collect::<Vec<_>>(),
         "body": prepared.body.clone(),
     });
